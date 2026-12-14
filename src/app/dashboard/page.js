@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Search, Play, Flame, Plus, Trash2, X, Film } from 'lucide-react';
+import { Search, Play, Flame, Plus, Trash2, X, Film, AlertCircle } from 'lucide-react';
 
 export default function MoviesDashboard() {
   const [movies, setMovies] = useState([]);
@@ -11,6 +11,7 @@ export default function MoviesDashboard() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [dbError, setDbError] = useState('');
 
   // State Form Tambah Film (Khusus Admin)
   const [newMovie, setNewMovie] = useState({
@@ -23,14 +24,24 @@ export default function MoviesDashboard() {
 
   const loadData = async () => {
     setLoading(true);
-    const { data: moviesData } = await supabase
+    setDbError('');
+
+    const { data: moviesData, error: moviesErr } = await supabase
       .from('movies')
       .select('*')
       .order('created_at', { ascending: false });
 
+    if (moviesErr) {
+      setDbError(`Error Database: ${moviesErr.message} (Code: ${moviesErr.code || 'unknown'})`);
+    }
+
     if (moviesData) setMovies(moviesData);
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user }, error: authErr } = await supabase.auth.getUser();
+    if (authErr && !moviesErr) {
+      setDbError(`Info Auth: ${authErr.message}`);
+    }
+
     if (user) {
       const { data: profile } = await supabase
         .from('profiles')
@@ -121,8 +132,16 @@ export default function MoviesDashboard() {
           ))}
         </div>
       ) : filteredMovies.length === 0 ? (
-        <div className="glass-card rounded-3xl p-12 text-center text-slate-400 text-sm">
-          Tidak ada film yang cocok dengan pencarian Anda.
+        <div className="glass-card rounded-3xl p-8 text-center space-y-3">
+          <p className="text-slate-300 text-sm">
+            Tidak ada film yang cocok dengan pencarian Anda.
+          </p>
+          {dbError && (
+            <div className="max-w-md mx-auto p-3.5 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center gap-2 text-xs text-red-300">
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+              <span>{dbError}</span>
+            </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
@@ -270,5 +289,5 @@ export default function MoviesDashboard() {
       )}
     </div>
   );
-                }
+    }
                 
