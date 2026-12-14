@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = 'https://azeqjzpcnxuuccpfjwjp.supabase.co';
 
 // TEMPELKAN ANON KEY (eyJ... atau sb_publishable_...) DI ANTARA TANDA KUTIP DI BAWAH INI:
-const supabaseAnonKey = 'TEMPEL_KEY_SUPABASE_KAMU_DI_SINI';
+const supabaseAnonKey = 'sb_publishable_PiNMJV3i4OIQXqHRY7_Wcg_OFLIUKge';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
