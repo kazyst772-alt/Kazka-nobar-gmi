@@ -1,24 +1,18 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+// Masukkan langsung URL Supabase kamu di sini agar tidak bergantung pada Env Vercel
+const supabaseUrl = 'https://azeqjzpcnxuuccpfjwjp.supabase.co';
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  console.warn('Variabel environment Supabase belum diatur!');
-}
+// TEMPELKAN ANON KEY (eyJ... atau sb_publishable_...) DI ANTARA TANDA KUTIP DI BAWAH INI:
+const supabaseAnonKey = 'TEMPEL_KEY_SUPABASE_KAMU_DI_SINI';
 
-export const supabase = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder-key'
-);
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-// Helper konversi username ke format email internal
 export function formatInternalEmail(username) {
   const clean = username.toLowerCase().trim();
   return `${clean}@kazkastream.com`;
 }
 
-// Helper validasi ketat username (huruf kecil, angka, underscore, 3-20 karakter)
 export function validateUsername(username) {
   const regex = /^[a-z0-9_]{3,20}$/;
   return regex.test(username);
