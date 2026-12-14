@@ -15,7 +15,7 @@ export const supabase = createClient(
 // Helper konversi username ke format email internal
 export function formatInternalEmail(username) {
   const clean = username.toLowerCase().trim();
-  return `${clean}@kazkastream.local`;
+  return `${clean}@kazkastream.com`;
 }
 
 // Helper validasi ketat username (huruf kecil, angka, underscore, 3-20 karakter)
