@@ -4,9 +4,60 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { Film, Radio, Music, LogOut, LogIn, Play, Shield } from 'lucide-react';
+import { AudioProvider, useAudioPlayer } from '@/lib/AudioContext';
+import { Film, Radio, Music, LogOut, LogIn, Play, Pause, Shield, Disc3 } from 'lucide-react';
 
-export default function DashboardLayout({ children }) {
+function FloatingMiniPlayer() {
+  const { activeTrack, isPlaying, togglePlay, mode, playRadio } = useAudioPlayer();
+
+  if (!activeTrack) return null;
+
+  return (
+    <div className="fixed bottom-[68px] md:bottom-4 inset-x-3 md:inset-x-auto md:right-6 md:w-96 z-40 glass-card rounded-2xl p-2.5 border border-pink-500/30 shadow-2xl flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-10 h-10 rounded-xl bg-kazka-gradient flex items-center justify-center shrink-0">
+          <Disc3
+            className={`w-5 h-5 text-white ${isPlaying ? 'animate-spin' : ''}`}
+            style={{ animationDuration: '6s' }}
+          />
+        </div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="px-1.5 py-0.2 rounded bg-pink-500/20 text-pink-300 text-[9px] font-bold uppercase">
+              {mode === 'radio' ? 'Radio Live' : 'MP3'}
+            </span>
+            <p className="text-xs font-bold text-white truncate">{activeTrack.title}</p>
+          </div>
+          <p className="text-[11px] text-slate-400 truncate">{activeTrack.artist}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        {mode === 'downloader' && (
+          <button
+            onClick={playRadio}
+            title="Kembali ke Radio Live"
+            className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold text-pink-300"
+          >
+            Radio
+          </button>
+        )}
+        <button
+          onClick={togglePlay}
+          className="w-9 h-9 rounded-xl bg-kazka-gradient flex items-center justify-center text-white shadow-md"
+        >
+          {isPlaying ? (
+            <Pause className="w-4 h-4 fill-white" />
+          ) : (
+            <Play className="w-4 h-4 fill-white ml-0.5" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DashboardShell({ children }) {
   const pathname = usePathname();
   const router = useRouter();
   const [profile, setProfile] = useState(null);
@@ -50,7 +101,7 @@ export default function DashboardLayout({ children }) {
   ];
 
   return (
-    <div className="min-h-screen pb-24 md:pb-10">
+    <div className="min-h-screen pb-36 md:pb-24">
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 glass-nav border-b">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
@@ -119,6 +170,9 @@ export default function DashboardLayout({ children }) {
       {/* Main Content */}
       <main className="max-w-6xl mx-auto px-4 pt-6">{children}</main>
 
+      {/* Mini Player Persisten */}
+      <FloatingMiniPlayer />
+
       {/* Bottom Navigation Bar Khusus Mobile */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-nav border-t px-2 py-2 flex justify-around items-center">
         {navItems.map((item) => {
@@ -146,5 +200,13 @@ export default function DashboardLayout({ children }) {
       </nav>
     </div>
   );
-                }
-                    
+}
+
+export default function DashboardLayout({ children }) {
+  return (
+    <AudioProvider>
+      <DashboardShell>{children}</DashboardShell>
+    </AudioProvider>
+  );
+            }
+      
