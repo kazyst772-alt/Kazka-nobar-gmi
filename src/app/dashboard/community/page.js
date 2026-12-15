@@ -3,28 +3,36 @@
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { Radio, Send, Shield, UserCheck, KeyRound, Disc3 } from 'lucide-react';
+import { useAudioPlayer } from '@/lib/AudioContext';
+import { Radio, Send, Shield, UserCheck, KeyRound, Disc3, Play, Pause } from 'lucide-react';
 
 export default function CommunityPage() {
+  const { globalTrack, isPlaying, mode, playRadio, togglePlay } = useAudioPlayer();
   const [profile, setProfile] = useState(null);
-  const [globalMusic, setGlobalMusic] = useState(null);
   const [messages, setMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [sendingChat, setSendingChat] = useState(false);
 
-  // Admin Music Control State
   const [musicForm, setMusicForm] = useState({ title: '', artist: '', audio_url: '' });
   const [updatingMusic, setUpdatingMusic] = useState(false);
 
-  // Ganti Password State
   const [newPassword, setNewPassword] = useState('');
   const [passMsg, setPassMsg] = useState('');
 
   const chatBottomRef = useRef(null);
 
   useEffect(() => {
+    if (globalTrack && !musicForm.title) {
+      setMusicForm({
+        title: globalTrack.title,
+        artist: globalTrack.artist,
+        audio_url: globalTrack.audio_url,
+      });
+    }
+  }, [globalTrack]);
+
+  useEffect(() => {
     const init = async () => {
-      // 1. Cek User & Profile
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         const { data: prof } = await supabase
@@ -35,22 +43,6 @@ export default function CommunityPage() {
         setProfile(prof);
       }
 
-      // 2. Ambil Global Music
-      const { data: musicData } = await supabase
-        .from('global_music')
-        .select('*')
-        .eq('id', 1)
-        .single();
-      if (musicData) {
-        setGlobalMusic(musicData);
-        setMusicForm({
-          title: musicData.title,
-          artist: musicData.artist,
-          audio_url: musicData.audio_url,
-        });
-      }
-
-      // 3. Ambil 50 Chat Terakhir
       const { data: chatData } = await supabase
         .from('messages')
         .select('*')
@@ -61,16 +53,8 @@ export default function CommunityPage() {
 
     init();
 
-    // 4. Realtime Subscription (Musik Global & Chat)
     const channel = supabase
-      .channel('kazka-community-room')
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'global_music', filter: 'id=eq.1' },
-        (payload) => {
-          setGlobalMusic(payload.new);
-        }
-      )
+      .channel('kazka-chat-room')
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
@@ -144,11 +128,12 @@ export default function CommunityPage() {
     }
   };
 
+  const isRadioPlaying = mode === 'radio' && isPlaying;
+
   return (
     <div className="grid lg:grid-cols-12 gap-6">
       {/* Kolom Kiri: Global Music Player & Pengelolaan Akun */}
       <div className="lg:col-span-5 space-y-6">
-        {/* Global Radio Card */}
         <div className="glass-card rounded-3xl p-6 space-y-4 border border-pink-500/20">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-pink-400 text-xs font-bold uppercase tracking-wider">
@@ -156,33 +141,49 @@ export default function CommunityPage() {
               <span>Global Music Sync</span>
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-medium">
-              Live Realtime
+              Anti-Reset Sync
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-kazka-gradient flex items-center justify-center shrink-0 shadow-lg">
-              <Disc3 className="w-7 h-7 text-white animate-spin" style={{ animationDuration: '8s' }} />
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-14 h-14 rounded-2xl bg-kazka-gradient flex items-center justify-center shrink-0 shadow-lg">
+                <Disc3
+                  className={`w-7 h-7 text-white ${isRadioPlaying ? 'animate-spin' : ''}`}
+                  style={{ animationDuration: '8s' }}
+                />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-bold text-base text-white truncate">
+                  {globalTrack?.title || 'Memuat Radio...'}
+                </h2>
+                <p className="text-xs text-slate-400 truncate">
+                  {globalTrack?.artist || 'Kazka Stream Gmi'}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h2 className="font-bold text-base text-white truncate">
-                {globalMusic?.title || 'Memuat Radio...'}
-              </h2>
-              <p className="text-xs text-slate-400 truncate">
-                {globalMusic?.artist || 'Kazka Stream Gmi'}
-              </p>
-            </div>
+
+            <button
+              onClick={mode === 'radio' ? togglePlay : playRadio}
+              className="px-4 py-3 rounded-2xl bg-kazka-gradient text-xs font-bold text-white shadow-lg flex items-center gap-1.5 shrink-0"
+            >
+              {isRadioPlaying ? (
+                <>
+                  <Pause className="w-4 h-4 fill-white" />
+                  <span>Jeda</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4 fill-white" />
+                  <span>Dengarkan</span>
+                </>
+              )}
+            </button>
           </div>
 
-          {globalMusic?.audio_url && (
-            <audio
-              key={globalMusic.audio_url}
-              controls
-              autoPlay
-              src={globalMusic.audio_url}
-              className="w-full h-10 rounded-xl"
-            />
-          )}
+          <p className="text-[11px] text-slate-400">
+            Musik akan otomatis menyesuaikan detik siaran aktif dan tetap berjalan saat Anda berpindah halaman.
+          </p>
 
           {/* Panel Kontrol Khusus Admin */}
           {profile?.role === 'admin' && (
@@ -291,7 +292,7 @@ export default function CommunityPage() {
       </div>
 
       {/* Kolom Kanan: Chat Global Realtime */}
-      <div className="lg:col-span-7 glass-card rounded-3xl flex flex-col h-[560px] overflow-hidden">
+      <div className="lg:col-span-7 glass-card rounded-3xl flex flex-col h-[540px] overflow-hidden">
         <div className="p-4 border-b border-white/10 flex items-center justify-between">
           <div>
             <h2 className="font-bold text-base text-white">Chat Global Komunitas</h2>
@@ -300,7 +301,6 @@ export default function CommunityPage() {
           <span className="text-xs text-slate-400">{messages.length} pesan</span>
         </div>
 
-        {/* Daftar Pesan */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {messages.map((msg) => {
             const isMine = profile?.id === msg.user_id;
@@ -334,7 +334,6 @@ export default function CommunityPage() {
           <div ref={chatBottomRef} />
         </div>
 
-        {/* Input Chat */}
         <div className="p-3.5 border-t border-white/10 bg-[#1A1B26]/50">
           {profile ? (
             <form onSubmit={handleSendChat} className="flex gap-2">
@@ -366,5 +365,5 @@ export default function CommunityPage() {
       </div>
     </div>
   );
-                }
-                
+        }
+                    
