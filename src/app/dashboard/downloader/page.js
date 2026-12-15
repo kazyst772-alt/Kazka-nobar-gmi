@@ -1,14 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useAudioPlayer } from '@/lib/AudioContext';
 import { Search, Music, Play, Share2, Loader2, Clock, AlertCircle } from 'lucide-react';
 
 export default function MusicDownloaderPage() {
+  const { playDownloaderTrack } = useAudioPlayer();
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
-  const [showPlayer, setShowPlayer] = useState(false);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -17,7 +18,6 @@ export default function MusicDownloaderPage() {
     setLoading(true);
     setError('');
     setResult(null);
-    setShowPlayer(false);
 
     try {
       const res = await fetch('/api/music', {
@@ -54,7 +54,7 @@ export default function MusicDownloaderPage() {
         </div>
         <h1 className="text-2xl font-bold text-white">Music Request & Downloader</h1>
         <p className="text-xs text-slate-400">
-          Ketik judul lagu atau nama penyanyi untuk memutar atau membagikan audio MP3
+          Ketik judul lagu atau nama penyanyi untuk memutar di background atau membagikan MP3
         </p>
       </div>
 
@@ -113,7 +113,7 @@ export default function MusicDownloaderPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <button
               type="button"
-              onClick={() => setShowPlayer(true)}
+              onClick={() => playDownloaderTrack(result)}
               className="py-3.5 px-5 rounded-2xl bg-kazka-gradient font-bold text-sm text-white shadow-lg shadow-pink-500/25 flex items-center justify-center gap-2 hover:opacity-95 transition"
             >
               <Play className="w-4 h-4 fill-white" />
@@ -129,21 +129,9 @@ export default function MusicDownloaderPage() {
               <span>Bagikan ke WhatsApp</span>
             </button>
           </div>
-
-          {/* Audio Player Muncul Saat Diklik */}
-          {showPlayer && (
-            <div className="pt-3 border-t border-white/10 space-y-2">
-              <p className="text-xs text-slate-400">Memutar Audio:</p>
-              <audio
-                controls
-                autoPlay
-                src={result.audioUrl}
-                className="w-full h-11 rounded-xl"
-              />
-            </div>
-          )}
         </div>
       )}
     </div>
   );
-}
+    }
+            
