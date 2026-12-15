@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useAudioPlayer } from '@/lib/AudioContext';
 import { Search, Play, Flame, Plus, Trash2, X, Film, AlertCircle } from 'lucide-react';
 
 export default function MoviesDashboard() {
+  const { pauseForMovie } = useAudioPlayer();
   const [movies, setMovies] = useState([]);
   const [search, setSearch] = useState('');
   const [selectedMovie, setSelectedMovie] = useState(null);
@@ -13,7 +15,6 @@ export default function MoviesDashboard() {
   const [loading, setLoading] = useState(true);
   const [dbError, setDbError] = useState('');
 
-  // State Form Tambah Film (Khusus Admin)
   const [newMovie, setNewMovie] = useState({
     title: '',
     genre: '',
@@ -37,11 +38,7 @@ export default function MoviesDashboard() {
 
     if (moviesData) setMovies(moviesData);
 
-    const { data: { user }, error: authErr } = await supabase.auth.getUser();
-    if (authErr && !moviesErr) {
-      setDbError(`Info Auth: ${authErr.message}`);
-    }
-
+    const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       const { data: profile } = await supabase
         .from('profiles')
@@ -56,6 +53,11 @@ export default function MoviesDashboard() {
   useEffect(() => {
     loadData();
   }, []);
+
+  const handleOpenMovie = (movie) => {
+    pauseForMovie(); // Otomatis matikan radio/musik saat film dibuka
+    setSelectedMovie(movie);
+  };
 
   const handleAddMovie = async (e) => {
     e.preventDefault();
@@ -148,7 +150,7 @@ export default function MoviesDashboard() {
           {filteredMovies.map((movie) => (
             <div
               key={movie.id}
-              onClick={() => setSelectedMovie(movie)}
+              onClick={() => handleOpenMovie(movie)}
               className="group cursor-pointer glass-card rounded-2xl overflow-hidden card-3d flex flex-col justify-between"
             >
               <div className="relative aspect-[3/4] overflow-hidden bg-slate-900">
@@ -196,7 +198,7 @@ export default function MoviesDashboard() {
 
       {/* Modal Video Player */}
       {selectedMovie && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-4xl glass-card rounded-3xl overflow-hidden border border-white/15">
             <div className="p-4 flex items-center justify-between border-b border-white/10">
               <div>
@@ -290,4 +292,4 @@ export default function MoviesDashboard() {
     </div>
   );
     }
-                
+            
